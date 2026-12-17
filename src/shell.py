@@ -29,6 +29,8 @@ class Shell:
             "pwd": self.pwd,
             "date": date,
             "cal": cal,
+            "mkdir": self.mkdir,
+            "cp": self.cp,
         }
         if command not in handlers:
             raise ValueError(f"{command} — неизвестная команда")
@@ -66,3 +68,20 @@ class Shell:
             except (EOFError, KeyboardInterrupt):
                 print()
                 break
+
+    def mkdir(self, *args):
+        """Поддержать обычное создание и ключ -p."""
+        parents = args[:1] == ("-p",)
+        paths = args[1:] if parents else args
+        if len(paths) != 1 or paths[0].startswith("-"):
+            raise ValueError("Использование — mkdir [-p] путь")
+        self.vfs.mkdir(self.cwd, paths[0], parents)
+
+    def cp(self, *args):
+        """Скопировать файл или дерево с ключом -r."""
+        recursive = args[:1] == ("-r",)
+        paths = args[1:] if recursive else args
+        pair = 2
+        if len(paths) != pair or paths[0].startswith("-"):
+            raise ValueError("Использование — cp [-r] источник назначение")
+        self.vfs.copy(self.cwd, *paths, recursive=recursive)

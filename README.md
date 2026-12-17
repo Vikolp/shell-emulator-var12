@@ -18,7 +18,8 @@ cd a b
 exit
 ~~~
 
-На первом этапе ls и cd выводят имя команды и аргумент.
+В первом коммите ls и cd выводят имя команды и аргумент.
+В итоговой версии они работают с виртуальными каталогами.
 Ошибки не прерывают диалог. Команда exit завершает сеанс.
 Аргументы отделяются пробелами, кавычки и имена с пробелами не поддерживаются.
 
@@ -90,3 +91,82 @@ UTF-8 с одной командой на строку. Параметры вы�
 
 Ошибочные случаи разделены по файлам, поскольку первая же ошибка
 останавливает сценарий.
+
+## Изменения в памяти
+
+| Команда | Действие |
+|---|---|
+| mkdir backup | Создать одну папку. Повторный вызов выдаст ошибку |
+| mkdir -p a/b/c | Создать недостающие каталоги. Допускает повторное выполнение |
+| cp readme.txt copy.txt | Скопировать файл под новым именем или заменить содержимое существующего файла |
+| cp readme.txt backup | Скопировать файл с прежним именем в существующую папку |
+| cp -r home backup | Скопировать папку со всем содержимым в backup |
+
+Копирование в себя и в собственное поддерево запрещено. Виртуальные
+изменения исчезают при выходе. Эмулятор поддерживает только перечисленные
+команды и не передаёт пользовательский ввод операционной системе.
+
+~~~powershell
+.\run.bat --vfs examples/deep --script scenarios/copy.txt
+.\run.bat --vfs examples/deep --script scenarios/mkdir-error.txt
+.\run.bat --vfs examples/deep --script scenarios/cp-error.txt
+.\run.bat --vfs examples/deep --script scenarios/recursive-error.txt
+~~~
+
+## Демонстрация в PowerShell
+
+### 1. Подготовка на Windows 11
+
+Понадобятся Git и Python 3.10 или новее с модулем запуска py.
+Загрузите проект один раз. После этого интернет для запуска не требуется.
+
+~~~powershell
+git clone https://github.com/Vikolp/shell-emulator-var12.git
+cd shell-emulator-var12
+git log --reverse --oneline
+py -3 --version
+.\run.bat --help
+.\run.bat --vfs examples/deep
+~~~
+
+### 2. Работа внутри эмулятора
+
+Дождитесь приглашения deep:/$ и вводите команды по очереди.
+
+~~~text
+vfs-info
+pwd
+ls
+cd home/student/docs
+ls
+date
+cal 2 2024
+mkdir backup
+cp report.txt backup
+ls backup
+vfs-info
+cd missing
+pwd
+exit
+~~~
+
+В каталоге backup появится report.txt. Хеш изменится. После ошибки
+перехода pwd по-прежнему покажет /home/student/docs.
+
+### 3. Проверка после выхода
+
+Выполните в PowerShell следующие команды.
+
+~~~powershell
+Test-Path .\examples\deep\home\student\docs\backup
+.\scripts\demo.bat
+.\run.bat --script scenarios/error.txt
+$LASTEXITCODE
+py -3 -X utf8 -m unittest discover -s tests -v
+~~~
+
+Test-Path вернёт False. Затем demo.bat дважды запустит эмулятор.
+Сравните три значения SHA-256. Первое и последнее совпадут,
+а среднее будет отличаться из-за изменения виртуальных файлов.
+Сценарий error.txt остановится на строке 2, код завершения будет 1.
+Последняя команда проверит работу программы автоматическими тестами.

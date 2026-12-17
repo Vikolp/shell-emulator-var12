@@ -1,0 +1,13 @@
+vfs-info
+mkdir backup
+cp readme.txt backup
+cd backup
+cp readme.txt copy.txt
+ls
+mkdir -p a/b/c
+cp -r /home/student a/b/c
+ls a/b/c/student/docs
+cd /
+ls
+vfs-info
+exit

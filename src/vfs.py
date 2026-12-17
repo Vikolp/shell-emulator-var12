@@ -89,3 +89,46 @@ class VFS:
             for name, data in self.nodes.items()
             if name != "/" and posixpath.dirname(name) == key
         )
+
+    def mkdir(self, cwd, path, parents=False):
+        """Создать папку, при необходимости вместе с родителями."""
+        key = "/" if path.startswith("/") else cwd
+        parts = path.rstrip("/").split("/")
+        for i, part in enumerate(parts):
+            key = self.resolve(key, part, create=True)
+            last = i == len(parts) - 1
+            if key in self.nodes:
+                self.directory(key)
+                if last and not parents:
+                    raise ValueError(f"Каталог уже существует — {key}")
+            elif last or parents:
+                self.nodes[key] = None
+            else:
+                raise ValueError(f"Нет родительского каталога — {key}")
+
+    def copy(self, cwd, src, dst, recursive=False):
+        """Сначала проверить все назначения, затем применить изменения."""
+        source = self.resolve(cwd, src)
+        target = self.resolve(cwd, dst, create=True)
+        if source == "/":
+            raise ValueError("Копирование корня запрещено")
+        if self.nodes[source] is None and not recursive:
+            raise ValueError("Для копирования папки нужен cp -r")
+        if target in self.nodes and self.nodes[target] is None:
+            target = posixpath.join(target, posixpath.basename(source))
+        if target == source or target.startswith(source + "/"):
+            raise ValueError("Нельзя копировать объект в самого себя")
+        self.copy_tree(source, target)
+
+    def copy_tree(self, source, target):
+        """Проверить конфликты типов перед обновлением дерева."""
+        changes = {}
+        for name, data in self.nodes.items():
+            if name != source and not name.startswith(source + "/"):
+                continue
+            key = target + name[len(source):]
+            if key in self.nodes:
+                if (data is None) != (self.nodes[key] is None):
+                    raise ValueError(f"Несовместимые типы объектов — {key}")
+            changes[key] = data
+        self.nodes.update(changes)

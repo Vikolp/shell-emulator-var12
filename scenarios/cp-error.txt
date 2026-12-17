@@ -1,0 +1,2 @@
+cp readme.txt readme.txt
+pwd

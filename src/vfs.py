@@ -1,5 +1,6 @@
 """Снимок каталога в памяти. None обозначает каталог, bytes — файл."""
 import hashlib
+import posixpath
 
 import stat
 
@@ -54,3 +55,37 @@ class VFS:
                 result.update(len(part).to_bytes(8, "big"))
                 result.update(part)
         return result.hexdigest()
+
+    def directory(self, key):
+        """Проверить существование и тип каталога."""
+        if key not in self.nodes:
+            raise ValueError(f"Нет такого пути — {key}")
+        if self.nodes[key] is not None:
+            raise ValueError(f"Это не каталог — {key}")
+        return key
+
+    def resolve(self, cwd, path, create=False):
+        """Проверить все компоненты, разрешая новый конечный путь."""
+        key = "/" if path.startswith("/") else cwd
+        parts = path.split("/")
+        for i, part in enumerate(parts):
+            self.directory(key)
+            if part == "..":
+                key = posixpath.dirname(key)
+            elif part not in ("", "."):
+                key = posixpath.join(key, part)
+            if create and i == len(parts) - 1:
+                return key
+            if key not in self.nodes:
+                raise ValueError(f"Нет такого пути — {key}")
+        return key
+
+    def listing(self, key):
+        """Вывести имя файла или непосредственное содержимое папки."""
+        if self.nodes[key] is not None:
+            return [posixpath.basename(key)]
+        return sorted(
+            posixpath.basename(name) + ("/" if data is None else "")
+            for name, data in self.nodes.items()
+            if name != "/" and posixpath.dirname(name) == key
+        )

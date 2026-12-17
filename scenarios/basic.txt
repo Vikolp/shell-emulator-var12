@@ -1,0 +1,17 @@
+vfs-info
+pwd
+ls
+ls /home
+cd /home/student
+cd docs
+pwd
+ls .
+ls report.txt
+cd ..
+pwd
+cd
+date
+cal
+cal 2 2024
+cal 2026
+exit

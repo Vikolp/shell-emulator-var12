@@ -1,4 +1,5 @@
 """Диалог с пользователем и выполнение команд."""
+from .dates import cal, date
 from .vfs import VFS
 
 
@@ -25,6 +26,9 @@ class Shell:
             "vfs-info": self.info,
             "ls": self.ls,
             "cd": self.cd,
+            "pwd": self.pwd,
+            "date": date,
+            "cal": cal,
         }
         if command not in handlers:
             raise ValueError(f"{command} — неизвестная команда")
@@ -42,10 +46,15 @@ class Shell:
         self.running = False
 
     def ls(self, path="."):
-        print("ls", path)
+        key = self.vfs.resolve(self.cwd, path)
+        print("  ".join(self.vfs.listing(key)))
 
     def cd(self, path="/"):
-        print("cd", path)
+        key = self.vfs.resolve(self.cwd, path)
+        self.cwd = self.vfs.directory(key)
+
+    def pwd(self):
+        print(self.cwd)
 
     def interact(self):
         """Продолжать сеанс после ошибок отдельных команд."""

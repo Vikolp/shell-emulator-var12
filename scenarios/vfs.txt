@@ -1,0 +1,6 @@
+vfs-info
+ls
+ls /
+cd
+cd /
+exit

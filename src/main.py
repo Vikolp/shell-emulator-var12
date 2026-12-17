@@ -47,7 +47,7 @@ def main():
         return
     print("Каталог VFS =", args.vfs or "в памяти")
     print("Сценарий =", args.script or "нет")
-    shell = Shell(args.vfs.resolve().name if args.vfs else "память")
+    shell = Shell(args.vfs)
     if args.script:
         startup(shell, args.script)
     shell.interact()

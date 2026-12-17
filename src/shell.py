@@ -1,17 +1,18 @@
 """Диалог с пользователем и выполнение команд."""
+from .vfs import VFS
 
 
 class Shell:
     """Состояние одного сеанса."""
 
-    def __init__(self, name="память"):
-        self.name = name
+    def __init__(self, source=None):
+        self.vfs = VFS(source)
         self.cwd = "/"
         self.running = True
 
     @property
     def prompt(self):
-        return f"{self.name}:{self.cwd}$ "
+        return f"{self.vfs.name}:{self.cwd}$ "
 
     def execute(self, line):
         """Разделить ввод по пробелам и проверить число аргументов."""
@@ -21,6 +22,7 @@ class Shell:
         command, *args = words
         handlers = {
             "exit": self.quit,
+            "vfs-info": self.info,
             "ls": self.ls,
             "cd": self.cd,
         }
@@ -31,6 +33,10 @@ class Shell:
             handler(*args)
         except TypeError as exc:
             raise ValueError(f"{command} — неверное число аргументов") from exc
+
+    def info(self):
+        print("Имя VFS =", self.vfs.name)
+        print("SHA-256 =", self.vfs.digest())
 
     def quit(self):
         self.running = False
